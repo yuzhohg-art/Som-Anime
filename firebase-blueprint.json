@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile and role metadata stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Anime": {
+      "title": "Anime",
+      "description": "Anime series or movie entry in the Som Anime catalog.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "englishTitle": { "type": "string", "maxLength": 200 },
+        "posterUrl": { "type": "string", "minLength": 1, "maxLength": 200000 },
+        "synopsis": { "type": "string", "maxLength": 4000 },
+        "status": {
+          "type": "string",
+          "enum": ["Socda", "Dhammaaday", "Wali lama baahin"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Musalsal", "Filim", "OVA"]
+        },
+        "season": { "type": "string", "maxLength": 60 },
+        "year": { "type": "number" },
+        "episodeCount": { "type": "number" },
+        "latestEpisodeNumber": { "type": "number" },
+        "latestEpisodeSuffix": { "type": "string", "maxLength": 100 },
+        "ageRating": { "type": "string", "maxLength": 20 },
+        "genres": { "type": "array" },
+        "source": { "type": "string", "maxLength": 80 },
+        "duration": { "type": "string", "maxLength": 60 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "studio": { "type": "string", "maxLength": 120 },
+        "malScore": { "type": "number" },
+        "malVotes": { "type": "number" },
+        "trailerUrl": { "type": "string", "maxLength": 500 },
+        "contentRating": { "type": "object" },
+        "ratingSum": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "posterUrl",
+        "status",
+        "type",
+        "year",
+        "episodeCount",
+        "latestEpisodeNumber",
+        "genres",
+        "contentRating",
+        "ratingSum",
+        "ratingCount",
+        "averageRating",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Individual episode with video streaming servers for an anime.",
+      "type": "object",
+      "properties": {
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "episodeNumber": { "type": "number" },
+        "suffix": { "type": "string", "maxLength": 100 },
+        "servers": { "type": "array" },
+        "subtitles": {
+          "type": "object",
+          "description": "Optional multi-language .srt/.vtt subtitle tracks (so, en, ar)."
+        },
+        "ratingSum": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "animeId",
+        "episodeNumber",
+        "suffix",
+        "servers",
+        "ratingSum",
+        "ratingCount",
+        "averageRating",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnimeRating": {
+      "title": "AnimeRating",
+      "description": "User 1-10 rating for an anime.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "score", "createdAt", "updatedAt"]
+    },
+    "EpisodeRating": {
+      "title": "EpisodeRating",
+      "description": "User 0-10 rating for a specific episode.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "episodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "episodeId", "score", "createdAt", "updatedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "User comment on an anime or a specific episode.",
+      "type": "object",
+      "properties": {
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "episodeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "episodeNumber": { "type": "number" },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["animeId", "episodeId", "episodeNumber", "userId", "authorName", "text", "createdAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "User watchlist status and favorite toggle for an anime.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "animePosterUrl": { "type": "string", "maxLength": 200000 },
+        "animeStatus": { "type": "string", "maxLength": 40 },
+        "animeAverageRating": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["Daawanaya", "Dhameystay", "Qorsheynaya", "Joojiyay", "None"]
+        },
+        "isFavorite": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "animeId",
+        "animeTitle",
+        "animePosterUrl",
+        "animeStatus",
+        "animeAverageRating",
+        "status",
+        "isFavorite",
+        "updatedAt"
+      ]
+    },
+    "WatchedEpisode": {
+      "title": "WatchedEpisode",
+      "description": "User watched episode marker.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "episodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "watched": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "episodeId", "watched", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles and roles."
+    },
+    "/users/{userId}/watchlist/{animeId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "User watchlist status and favorites."
+    },
+    "/users/{userId}/watched/{episodeKey}": {
+      "schema": { "$ref": "#/entities/WatchedEpisode" },
+      "description": "User watched episode tracking."
+    },
+    "/animes/{animeId}": {
+      "schema": { "$ref": "#/entities/Anime" },
+      "description": "Public anime catalog managed exclusively by admin."
+    },
+    "/animes/{animeId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Episodes and streaming servers for an anime."
+    },
+    "/animes/{animeId}/ratings/{userId}": {
+      "schema": { "$ref": "#/entities/AnimeRating" },
+      "description": "Per-user 1-10 ratings for an anime."
+    },
+    "/animes/{animeId}/episodes/{episodeId}/ratings/{userId}": {
+      "schema": { "$ref": "#/entities/EpisodeRating" },
+      "description": "Per-user 0-10 ratings for an episode."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Public comments on anime and episodes."
+    }
+  }
+}

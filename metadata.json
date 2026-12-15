@@ -1,0 +1,6 @@
+{
+  "name": "Som Anime",
+  "description": "Madal daawasho anime oo Af-Soomaali ah oo leh tayo sare, xalqado cusub, iyo maamul dhameystiran.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
