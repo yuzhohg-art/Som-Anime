@@ -114,22 +114,54 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser && currentUser.emailVerified) {
-        try {
-          const prof = await syncUserProfile(currentUser);
-          setProfile(prof);
-        } catch (err) {
-          console.error(err);
-          setProfile(null);
-        }
-      } else {
-        setProfile(null);
+    let active = true;
+    const safetyTimer = window.setTimeout(() => {
+      if (active) {
+        setAuthReady(true);
       }
+    }, 1500);
+
+    let unsub: (() => void) | undefined;
+    try {
+      unsub = onAuthStateChanged(
+        auth,
+        (currentUser) => {
+          if (!active) return;
+          window.clearTimeout(safetyTimer);
+          setUser(currentUser);
+          setAuthReady(true);
+
+          if (currentUser && currentUser.emailVerified) {
+            syncUserProfile(currentUser)
+              .then((prof) => {
+                if (active) setProfile(prof);
+              })
+              .catch((err) => {
+                console.error(err);
+                if (active) setProfile(null);
+              });
+          } else {
+            setProfile(null);
+          }
+        },
+        (err) => {
+          console.error('Auth state error:', err);
+          if (!active) return;
+          window.clearTimeout(safetyTimer);
+          setAuthReady(true);
+        }
+      );
+    } catch (err) {
+      console.error('Auth init error:', err);
+      window.clearTimeout(safetyTimer);
       setAuthReady(true);
-    });
-    return unsub;
+    }
+
+    return () => {
+      active = false;
+      window.clearTimeout(safetyTimer);
+      unsub?.();
+    };
   }, [syncUserProfile]);
 
   const loginWithEmail = useCallback(async (email: string, password: string) => {

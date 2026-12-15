@@ -207,7 +207,14 @@ const SomAnimeShell: React.FC = () => {
     });
   }, []);
 
-  if (!authReady) {
+  const requiresAuthWait =
+    currentView.name === 'watchlist' ||
+    currentView.name === 'admin' ||
+    currentView.name === 'adminNewAnime' ||
+    currentView.name === 'adminEditAnime' ||
+    currentView.name === 'adminAnimeEpisodes';
+
+  if (!authReady && requiresAuthWait) {
     return (
       <div className="min-h-screen bg-[#141B24] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#0091EA] border-t-transparent rounded-full animate-spin" />
