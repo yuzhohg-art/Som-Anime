@@ -7,6 +7,8 @@ export type WatchlistStatus = 'Daawanaya' | 'Dhameystay' | 'Qorsheynaya' | 'Jooj
 
 export const ANIME_STATUSES: AnimeStatus[] = ['Socda', 'Dhammaaday', 'Wali lama baahin'];
 export const ANIME_TYPES: AnimeType[] = ['Musalsal', 'Filim', 'OVA'];
+export const MAIN_CATEGORIES = ['Hindi Films', 'American films', 'Taxane', 'Cartoon'] as const;
+export type MainCategory = (typeof MAIN_CATEGORIES)[number];
 export const CONTENT_LEVELS: ContentLevel[] = ['Majiro', 'Yar', 'Dhexdhexaad', 'Badan'];
 export const WATCHLIST_STATUSES: Exclude<WatchlistStatus, 'None'>[] = [
   'Daawanaya',

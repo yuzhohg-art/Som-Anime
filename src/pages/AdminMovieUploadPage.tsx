@@ -36,6 +36,8 @@ import { extractCleanVideoUrl } from '../lib/videoUtils';
 import {
   EpisodeSubtitles,
   FIELD_LIMITS,
+  MAIN_CATEGORIES,
+  MainCategory,
   ServerQuality,
   SOMALI_GENRES,
   SUBTITLE_LANGUAGES,
@@ -68,6 +70,7 @@ export const AdminMovieUploadPage: React.FC<AdminMovieUploadPageProps> = ({
   const [fileSizeTag, setFileSizeTag] = useState('3.5 GB · 1080p');
   const [ageRating, setAgeRating] = useState('13+');
   const [genres, setGenres] = useState<string[]>(['Ficil']);
+  const [category, setCategory] = useState<MainCategory>('Hindi Films');
   const [trailerUrl, setTrailerUrl] = useState('');
 
   // Video source & servers
@@ -246,13 +249,13 @@ export const AdminMovieUploadPage: React.FC<AdminMovieUploadPageProps> = ({
         posterUrl: posterUrl.trim(),
         synopsis: synopsis.trim(),
         status: 'Dhammaaday',
-        type: 'Filim',
+        type: category === 'Taxane' ? 'Musalsal' : 'Filim',
         season: 'Xagaaga',
         year: Number(year) || new Date().getFullYear(),
         episodeCount: 1,
         ageRating: ageRating.trim() || '13+',
         genres,
-        source: 'Filim',
+        source: category,
         duration: duration.trim() || '2s 15d',
         startDate: '',
         endDate: '',
@@ -457,6 +460,28 @@ export const AdminMovieUploadPage: React.FC<AdminMovieUploadPageProps> = ({
                 placeholder="13+"
                 className="w-full min-h-[44px] px-3 rounded-lg bg-[#141B24] border border-white/10 text-white"
               />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+              Qaybta Bogga Hore (Category) *
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {MAIN_CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    category === cat
+                      ? 'bg-[#0091EA] border-[#0091EA] text-white'
+                      : 'bg-[#141B24] border-white/10 text-[#94A3B8] hover:text-white'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
           </div>
 

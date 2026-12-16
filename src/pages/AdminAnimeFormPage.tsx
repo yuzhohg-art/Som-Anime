@@ -19,6 +19,7 @@ import {
   AppView,
   CONTENT_LEVELS,
   ContentLevel,
+  MAIN_CATEGORIES,
   SOMALI_GENRES,
   SOMALI_SEASONS,
 } from '../types/anime';
@@ -42,7 +43,7 @@ const EMPTY_ANIME_FORM: AnimeInput = {
   episodeCount: 12,
   ageRating: '13+',
   genres: [],
-  source: 'Manga',
+  source: 'Taxane',
   duration: '23 daqiiqo',
   startDate: '',
   endDate: '',
@@ -443,14 +444,35 @@ export const AdminAnimeFormPage: React.FC<AdminAnimeFormPageProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
-                    Isha (Source)
+                    Qaybta Bogga Hore (Category)
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={form.source}
-                    onChange={(e) => setForm((p) => ({ ...p, source: e.target.value }))}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((p) => ({
+                        ...p,
+                        source: val,
+                        type:
+                          val === 'Hindi Films' || val === 'American films'
+                            ? 'Filim'
+                            : val === 'Taxane'
+                            ? 'Musalsal'
+                            : p.type,
+                      }));
+                    }}
                     className="w-full min-h-[44px] px-3 rounded-lg bg-[#141B24] border border-white/10 text-white"
-                  />
+                  >
+                    {MAIN_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                    {!MAIN_CATEGORIES.includes(form.source as (typeof MAIN_CATEGORIES)[number]) &&
+                      form.source && (
+                        <option value={form.source}>{form.source}</option>
+                      )}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">

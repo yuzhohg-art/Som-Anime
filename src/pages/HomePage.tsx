@@ -17,16 +17,7 @@ import { AnimePosterCard } from '../components/AnimePosterCard';
 import { SafePosterImage } from '../components/SafePosterImage';
 import { useAuth } from '../contexts/AuthContext';
 import { getAllWatchProgress, removeWatchProgress, WatchProgressEntry } from '../lib/watchProgress';
-import { Anime, AppView } from '../types/anime';
-
-type QuickFilter = 'Dhammaan' | 'Filim' | 'Musalsal' | 'Socda' | 'Dhammaaday';
-const QUICK_FILTERS: { id: QuickFilter; label: string }[] = [
-  { id: 'Dhammaan', label: 'Dhammaan' },
-  { id: 'Filim', label: 'Filimada Dhaadheer' },
-  { id: 'Musalsal', label: 'Taxanaha' },
-  { id: 'Socda', label: 'Socda' },
-  { id: 'Dhammaaday', label: 'Dhammaaday' },
-];
+import { Anime, AppView, MAIN_CATEGORIES, MainCategory } from '../types/anime';
 
 interface HomePageProps {
   animes: Anime[];
@@ -56,7 +47,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   const { user, isAdmin } = useAuth();
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>('Dhammaan');
+  const [quickFilter, setQuickFilter] = useState<MainCategory | null>(null);
   const [sortMode, setSortMode] = useState<'newest' | 'rating'>('newest');
   const [infoOpen, setInfoOpen] = useState(false);
   const [continueList, setContinueList] = useState<WatchProgressEntry[]>([]);
@@ -73,12 +64,28 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const filteredAnimes = useMemo(() => {
     let list = animes;
-    if (quickFilter === 'Socda' || quickFilter === 'Dhammaaday') {
-      list = animes.filter((a) => a.status === quickFilter);
-    } else if (quickFilter === 'Filim') {
-      list = animes.filter((a) => a.type === 'Filim');
-    } else if (quickFilter === 'Musalsal') {
-      list = animes.filter((a) => a.type === 'Musalsal' || a.type === 'OVA');
+    if (quickFilter === 'Hindi Films') {
+      list = animes.filter(
+        (a) => a.source === 'Hindi Films' || a.genres?.includes('Hindi Films')
+      );
+    } else if (quickFilter === 'American films') {
+      list = animes.filter(
+        (a) => a.source === 'American films' || a.genres?.includes('American films')
+      );
+    } else if (quickFilter === 'Taxane') {
+      list = animes.filter(
+        (a) =>
+          a.source === 'Taxane' ||
+          a.genres?.includes('Taxane') ||
+          (a.type === 'Musalsal' &&
+            a.source !== 'Cartoon' &&
+            a.source !== 'Hindi Films' &&
+            a.source !== 'American films')
+      );
+    } else if (quickFilter === 'Cartoon') {
+      list = animes.filter(
+        (a) => a.source === 'Cartoon' || a.genres?.includes('Cartoon') || a.type === 'OVA'
+      );
     }
 
     if (sortMode === 'rating') {
@@ -141,20 +148,20 @@ export const HomePage: React.FC<HomePageProps> = ({
       <div className="bg-[#18212D] border-b border-white/5 px-3 sm:px-5 py-2.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {QUICK_FILTERS.map((chip) => {
-              const active = quickFilter === chip.id;
+            {MAIN_CATEGORIES.map((category) => {
+              const active = quickFilter === category;
               return (
                 <button
-                  key={chip.id}
+                  key={category}
                   type="button"
-                  onClick={() => setQuickFilter(chip.id)}
+                  onClick={() => setQuickFilter((prev) => (prev === category ? null : category))}
                   className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                     active
                       ? 'bg-[#0091EA] text-white shadow-sm'
                       : 'bg-[#1F2A38] text-[#94A3B8] hover:text-white hover:bg-[#232F3E] border border-white/5'
                   }`}
                 >
-                  {chip.label}
+                  {category}
                 </button>
               );
             })}
@@ -177,7 +184,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Main Content */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-6">
         {/* Hero Featured Banner */}
-        {!loading && featured && quickFilter === 'Dhammaan' && (
+        {!loading && featured && quickFilter === null && (
           <section className="relative rounded-2xl overflow-hidden bg-[#1F2A38] border border-white/10 shadow-xl">
             {featured.posterUrl && (
               <img
@@ -256,7 +263,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         )}
 
         {/* Continue Watching Shelf */}
-        {!loading && continueList.length > 0 && quickFilter === 'Dhammaan' && (
+        {!loading && continueList.length > 0 && quickFilter === null && (
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -380,7 +387,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
               <button
                 type="button"
-                onClick={() => setQuickFilter('Dhammaan')}
+                onClick={() => setQuickFilter(null)}
                 className="px-4 py-2 rounded-lg bg-[#0091EA] hover:bg-[#1E88E5] text-white text-xs font-semibold"
               >
                 Muuji Dhammaan
