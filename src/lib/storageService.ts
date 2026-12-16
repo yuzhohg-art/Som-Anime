@@ -1,5 +1,13 @@
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import {
+  getDownloadURL,
+  ref,
+  uploadBytes,
+  uploadBytesResumable,
+  UploadTask,
+} from 'firebase/storage';
 import { storage } from './firebase';
+
+export const MAX_MOVIE_UPLOAD_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB
 
 function resizeImageToBlob(file: File, maxWidth = 600): Promise<{ blob: Blob; ext: string }> {
   return new Promise((resolve, reject) => {
@@ -57,4 +65,63 @@ export async function uploadAnimePoster(file: File, animeIdHint: string): Promis
     cacheControl: 'public, max-age=31536000',
   });
   return getDownloadURL(objectRef);
+}
+
+export interface LargeVideoUploadProgress {
+  bytesTransferred: number;
+  totalBytes: number;
+  percent: number;
+}
+
+export function startLargeVideoUpload(
+  file: File,
+  movieIdHint: string,
+  callbacks: {
+    onProgress: (p: LargeVideoUploadProgress) => void;
+    onComplete: (url: string) => void;
+    onError: (err: unknown) => void;
+  }
+): UploadTask {
+  const safeId = (movieIdHint || 'movie').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80) || 'movie.mp4';
+  const objectRef = ref(storage, `videos/${safeId}/${Date.now()}_${safeName}`);
+
+  const task = uploadBytesResumable(objectRef, file, {
+    contentType: file.type || 'video/mp4',
+    cacheControl: 'public, max-age=31536000',
+  });
+
+  task.on(
+    'state_changed',
+    (snapshot) => {
+      const total = snapshot.totalBytes || file.size || 1;
+      const pct = Math.min(100, Math.round((snapshot.bytesTransferred / total) * 100));
+      callbacks.onProgress({
+        bytesTransferred: snapshot.bytesTransferred,
+        totalBytes: total,
+        percent: pct,
+      });
+    },
+    (error) => {
+      callbacks.onError(error);
+    },
+    async () => {
+      try {
+        const url = await getDownloadURL(task.snapshot.ref);
+        callbacks.onComplete(url);
+      } catch (err) {
+        callbacks.onError(err);
+      }
+    }
+  );
+
+  return task;
+}
+
+export function formatFileSizeLabel(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  const gb = bytes / (1024 * 1024 * 1024);
+  if (gb >= 1) return `${gb.toFixed(2)} GB`;
+  const mb = bytes / (1024 * 1024);
+  return `${mb.toFixed(1)} MB`;
 }

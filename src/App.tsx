@@ -13,6 +13,7 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AuthPage } from './pages/AuthPage';
 import { CommentsPage } from './pages/CommentsPage';
 import { AdminAnimeFormPage } from './pages/AdminAnimeFormPage';
+import { AdminMovieUploadPage } from './pages/AdminMovieUploadPage';
 import { AdminAnimeEpisodesPage } from './pages/AdminAnimeEpisodesPage';
 import { fetchAnimes } from './lib/firestoreService';
 import { Anime, AppView } from './types/anime';
@@ -26,6 +27,7 @@ function parsePathToView(pathname: string): AppView {
   if (clean === '/signup') return { name: 'signup' };
   if (clean === '/admin') return { name: 'admin' };
   if (clean === '/admin/anime/new') return { name: 'adminNewAnime' };
+  if (clean === '/admin/movie/new') return { name: 'adminNewMovie' };
 
   const adminEditMatch = clean.match(/^\/admin\/anime\/([^/]+)\/edit$/);
   if (adminEditMatch) {
@@ -107,6 +109,8 @@ function viewToPath(view: AppView): string {
       return '/admin';
     case 'adminNewAnime':
       return '/admin/anime/new';
+    case 'adminNewMovie':
+      return '/admin/movie/new';
     case 'adminEditAnime':
       return `/admin/anime/${encodeURIComponent(view.animeId)}/edit`;
     case 'adminAnimeEpisodes':
@@ -211,6 +215,7 @@ const SomAnimeShell: React.FC = () => {
     currentView.name === 'watchlist' ||
     currentView.name === 'admin' ||
     currentView.name === 'adminNewAnime' ||
+    currentView.name === 'adminNewMovie' ||
     currentView.name === 'adminEditAnime' ||
     currentView.name === 'adminAnimeEpisodes';
 
@@ -296,6 +301,7 @@ const SomAnimeShell: React.FC = () => {
           episodeId={currentView.episodeId}
           serverId={currentView.serverId}
           onBack={goBack}
+          onNavigate={navigate}
         />
       )}
 
@@ -304,6 +310,13 @@ const SomAnimeShell: React.FC = () => {
           animes={animes}
           onBack={goBack}
           onNavigate={navigate}
+          onRefreshCatalog={() => loadCatalog(true)}
+        />
+      )}
+
+      {currentView.name === 'adminNewMovie' && (
+        <AdminMovieUploadPage
+          onBack={goBack}
           onRefreshCatalog={() => loadCatalog(true)}
         />
       )}

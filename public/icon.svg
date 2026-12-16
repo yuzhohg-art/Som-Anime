@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#141B24" />
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#0091EA" stroke-width="16" stroke-opacity="0.35" />
+  <circle cx="256" cy="212" r="98" fill="#0091EA" fill-opacity="0.18" />
+  <path d="M222 158l98 54-98 54V158z" fill="#0091EA" />
+  <text x="256" y="388" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="88" font-weight="800" letter-spacing="4">KP</text>
+</svg>

@@ -1,0 +1,18 @@
+{
+  "name": "KP MOVIES AND SERIES",
+  "short_name": "KP Movies",
+  "description": "Madal daawasho filimaan dhaadheer, musalsalo, iyo anime Af-Soomaali ah.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141B24",
+  "theme_color": "#141B24",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

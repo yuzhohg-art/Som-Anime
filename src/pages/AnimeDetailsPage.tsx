@@ -530,6 +530,24 @@ export const AnimeDetailsPage: React.FC<AnimeDetailsPageProps> = ({
               </div>
             </div>
 
+            {anime.type === 'Filim' && episodes.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigate({
+                    name: 'episode',
+                    animeId: anime.id,
+                    episodeId: episodes[0].id,
+                  })
+                }
+                className="w-full min-h-[48px] rounded-xl bg-[#0091EA] hover:bg-[#1E88E5] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg transition-colors"
+              >
+                <Play className="w-5 h-5 fill-white" />
+                Daawo Filimka Hadda
+                {episodes[0].suffix ? ` (${episodes[0].suffix})` : ''}
+              </button>
+            )}
+
             {/* Action & Score Row (4 Columns) */}
             <div className="grid grid-cols-4 gap-2 py-2 text-center">
               <div className="flex flex-col items-center justify-center space-y-1">

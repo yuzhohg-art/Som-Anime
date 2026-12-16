@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Clapperboard,
   Film,
   Layers,
   MessageSquare,
@@ -41,6 +42,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<AdminTab>('animes');
+  const [catalogFilter, setCatalogFilter] = useState<'all' | 'Filim' | 'series'>('all');
 
   const [stats, setStats] = useState({
     totalAnimes: 0,
@@ -158,14 +160,26 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               Maamulka (Dashboard)
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate({ name: 'adminNewAnime' })}
-            className="min-h-[40px] px-3.5 rounded-lg bg-[#0091EA] hover:bg-[#1E88E5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            Ku dar Anime
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate({ name: 'adminNewMovie' })}
+              className="min-h-[40px] px-3 rounded-lg bg-[#232F3E] hover:bg-[#2C3B4E] border border-[#0091EA]/40 text-[#0091EA] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+            >
+              <Clapperboard className="w-4 h-4" />
+              <span className="hidden sm:inline">Filim Dheer (3.5GB+)</span>
+              <span className="sm:hidden">+ Filim</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate({ name: 'adminNewAnime' })}
+              className="min-h-[40px] px-3 rounded-lg bg-[#0091EA] hover:bg-[#1E88E5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Ku dar Taxane / Anime</span>
+              <span className="sm:hidden">+ Taxane</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2.5">
@@ -190,31 +204,69 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         {/* MANAGE ANIMES & STREAMLINED EPISODE WORKFLOW */}
         {tab === 'animes' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-white">
-                Anime-yada ({animes.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => onNavigate({ name: 'adminNewAnime' })}
-                className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-lg bg-[#0091EA] hover:bg-[#1E88E5] text-white text-sm font-semibold"
-              >
-                <Plus className="w-4 h-4" />
-                Ku dar Anime Cusub
-              </button>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-white mr-2">
+                  Maktabadda ({animes.length})
+                </h2>
+                {(
+                  [
+                    { id: 'all', label: 'Dhammaan' },
+                    { id: 'Filim', label: 'Filimada Dhaadheer' },
+                    { id: 'series', label: 'Taxanaha / Anime' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCatalogFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      catalogFilter === f.id
+                        ? 'bg-[#0091EA] text-white'
+                        : 'bg-[#1F2A38] text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ name: 'adminNewMovie' })}
+                  className="min-h-[42px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-[#232F3E] hover:bg-[#2C3B4E] border border-[#0091EA]/40 text-white text-xs sm:text-sm font-semibold"
+                >
+                  <Clapperboard className="w-4 h-4 text-[#0091EA]" />
+                  + Filim Dheer (3.5GB+)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ name: 'adminNewAnime' })}
+                  className="min-h-[42px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-[#0091EA] hover:bg-[#1E88E5] text-white text-xs sm:text-sm font-semibold"
+                >
+                  <Plus className="w-4 h-4" />
+                  + Taxane / Anime
+                </button>
+              </div>
             </div>
 
             {animes.length === 0 ? (
               <div className="bg-[#1F2A38] border border-white/10 rounded-xl p-10 text-center space-y-3">
                 <Film className="w-10 h-10 text-[#94A3B8]/60 mx-auto" />
-                <p className="text-base font-bold text-white">Wali wax anime ah laguma darin</p>
+                <p className="text-base font-bold text-white">Wali waxba laguma darin</p>
                 <p className="text-sm text-[#94A3B8]">
-                  Guji &quot;Ku dar Anime Cusub&quot; si aad u furto foomka buuxa ee gelinta.
+                  Guji &quot;+ Filim Dheer (3.5GB+)&quot; ama &quot;+ Taxane / Anime&quot; si aad u bilowdo.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
-                {animes.map((a) => (
+                {animes
+                  .filter((a) => {
+                    if (catalogFilter === 'Filim') return a.type === 'Filim';
+                    if (catalogFilter === 'series') return a.type !== 'Filim';
+                    return true;
+                  })
+                  .map((a) => (
                   <div
                     key={a.id}
                     className="p-3.5 sm:p-4 rounded-xl bg-[#1F2A38] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"

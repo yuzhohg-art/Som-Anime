@@ -210,12 +210,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode, onBack, onNavig
             <>
               <div className="space-y-1">
                 <h2 className="text-xl font-bold text-white">
-                  {mode === 'login' ? 'Ku soo dhawoow Som Anime' : 'Sameyso Akoon Cusub'}
+                  {mode === 'login' ? 'Ku soo dhawoow KP MOVIES AND SERIES' : 'Sameyso Akoon Cusub'}
                 </h2>
                 <p className="text-sm text-[#94A3B8]">
                   {mode === 'login'
                     ? 'Geli xogtaada si aad u maamusho liiskaaga iyo faallooyinka.'
-                    : 'Ku biir Som Anime si aad u keydiso anime-yada aad jeceshahay.'}
+                    : 'Ku biir KP MOVIES AND SERIES si aad u keydiso filimada iyo taxanayaasha aad jeceshahay.'}
                 </p>
               </div>
 

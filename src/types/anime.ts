@@ -168,6 +168,7 @@ export type AppView =
   | { name: 'player'; animeId: string; episodeId: string; serverId: string }
   | { name: 'admin' }
   | { name: 'adminNewAnime' }
+  | { name: 'adminNewMovie' }
   | { name: 'adminEditAnime'; animeId: string }
   | { name: 'adminAnimeEpisodes'; animeId: string };
 

@@ -17,8 +17,16 @@ import {
   AlertCircle,
   ExternalLink,
   Loader2,
+  SkipForward,
 } from 'lucide-react';
-import { fetchAnimeById, fetchEpisodeById } from '../lib/firestoreService';
+import {
+  fetchAnimeById,
+  fetchEpisodeById,
+  fetchEpisodes,
+  getLocalWatchedMap,
+  toggleLocalWatched,
+  toggleUserWatchedEpisode,
+} from '../lib/firestoreService';
 import {
   extractCleanVideoUrl,
   isEmbedServerOrUrl,
@@ -27,7 +35,13 @@ import {
   resolveServerUrl,
 } from '../lib/videoUtils';
 import { findActiveCueText, parseSubtitles, SubtitleCue } from '../lib/subtitleParser';
-import { Anime, Episode, SUBTITLE_LANGUAGES, SubtitleLang, VideoServer } from '../types/anime';
+import {
+  getEpisodeSavedProgress,
+  removeWatchProgress,
+  saveWatchProgress,
+} from '../lib/watchProgress';
+import { Anime, AppView, Episode, SUBTITLE_LANGUAGES, SubtitleLang, VideoServer } from '../types/anime';
+import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 
 const SUBTITLE_PREF_KEY = 'som_anime_subtitle_lang_v1';
@@ -37,6 +51,7 @@ interface VideoPlayerPageProps {
   episodeId: string;
   serverId: string;
   onBack: () => void;
+  onNavigate?: (view: AppView) => void;
 }
 
 function formatTime(sec: number): string {
@@ -55,7 +70,9 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
   episodeId,
   serverId,
   onBack,
+  onNavigate,
 }) => {
+  const { user, isVerified } = useAuth();
   const { showToast } = useToast();
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,11 +89,16 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
   const userPausedRef = useRef(false);
   const hasStartedPlaybackRef = useRef(false);
   const autoPlayBlockedRef = useRef(false);
+  const resumeTargetRef = useRef<number>(0);
+  const lastSavedAtRef = useRef<number>(0);
+  const autoWatchedDoneRef = useRef<boolean>(false);
 
   const [anime, setAnime] = useState<Anime | null>(null);
   const [episode, setEpisode] = useState<Episode | null>(null);
+  const [nextEpisode, setNextEpisode] = useState<Episode | null>(null);
   const [server, setServer] = useState<VideoServer | null>(null);
   const [loading, setLoading] = useState(true);
+  const [endedPromptVisible, setEndedPromptVisible] = useState(false);
 
   const [activeUrl, setActiveUrl] = useState('');
   const [activeQualityLabel, setActiveQualityLabel] = useState('Caadi');
@@ -119,14 +141,30 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
     setHasError(false);
     setErrorDetails('');
     setServer(null);
+    setNextEpisode(null);
+    setEndedPromptVisible(false);
     setActiveUrl('');
+    autoWatchedDoneRef.current = false;
+
     try {
-      const [a, ep] = await Promise.all([
+      const [a, ep, allEps] = await Promise.all([
         fetchAnimeById(animeId),
         fetchEpisodeById(animeId, episodeId),
+        fetchEpisodes(animeId).catch(() => [] as Episode[]),
       ]);
       setAnime(a);
       setEpisode(ep);
+
+      if (ep && allEps.length > 0) {
+        const asc = [...allEps].sort((x, y) => x.episodeNumber - y.episodeNumber);
+        const idx = asc.findIndex((item) => item.id === ep.id);
+        if (idx >= 0 && idx < asc.length - 1) {
+          setNextEpisode(asc[idx + 1]);
+        }
+      }
+
+      const saved = getEpisodeSavedProgress(animeId, episodeId);
+      resumeTargetRef.current = saved && saved.currentTime > 15 ? saved.currentTime : 0;
 
       // Pick default or remembered subtitle language
       const hasTrack = (lang: SubtitleLang) =>
@@ -372,6 +410,9 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
   }, []);
 
   const handleBack = async () => {
+    if (videoRef.current) {
+      persistProgress(videoRef.current, true);
+    }
     await exitFullscreenAndUnlock();
     onBack();
   };
@@ -466,6 +507,88 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
       setDuration(v.duration);
     }
   };
+
+  const persistProgress = useCallback(
+    (v: HTMLVideoElement, force = false) => {
+      if (!anime || !episode || !server) return;
+      const ct = v.currentTime || 0;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      const now = Date.now();
+      if (!force && now - lastSavedAtRef.current < 4000) return;
+      lastSavedAtRef.current = now;
+
+      if (ct >= 10) {
+        saveWatchProgress({
+          animeId: anime.id,
+          animeTitle: anime.title,
+          animePosterUrl: anime.posterUrl,
+          animeType: anime.type,
+          episodeId: episode.id,
+          episodeNumber: episode.episodeNumber,
+          serverId: server.id,
+          currentTime: ct,
+          duration: dur,
+        });
+      }
+
+      // Auto-mark episode watched once playback passes 88%
+      if (!autoWatchedDoneRef.current && dur > 30 && ct / dur >= 0.88) {
+        autoWatchedDoneRef.current = true;
+        const map = getLocalWatchedMap();
+        if (!map[`${anime.id}_${episode.id}`]) {
+          toggleLocalWatched(anime.id, episode.id);
+        }
+        if (user && isVerified) {
+          toggleUserWatchedEpisode(user.uid, anime.id, episode.id, true).catch(() => {});
+        }
+      }
+    },
+    [anime, episode, server, user, isVerified]
+  );
+
+  const applyPendingResume = useCallback(
+    (v: HTMLVideoElement) => {
+      const target = resumeTargetRef.current;
+      if (!target || target <= 15) return;
+      const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+      if (dur > 0 && target < dur - 20) {
+        try {
+          v.currentTime = target;
+          setCurrentTime(target);
+          resumeTargetRef.current = 0;
+          showToast(`Waxaa laga sii waday ${formatTime(target)}`, 'info');
+        } catch {
+          // wait until next metadata/canplay event
+        }
+      }
+    },
+    [showToast]
+  );
+
+  const handleGoNextEpisode = useCallback(() => {
+    if (!nextEpisode || !anime) return;
+    if (videoRef.current) {
+      persistProgress(videoRef.current, true);
+    }
+    const matchingSrv =
+      nextEpisode.servers?.find((s) => s.id === server?.id || s.name === server?.name) ||
+      nextEpisode.servers?.[0];
+
+    if (onNavigate && matchingSrv) {
+      onNavigate({
+        name: 'player',
+        animeId: anime.id,
+        episodeId: nextEpisode.id,
+        serverId: matchingSrv.id,
+      });
+    } else if (onNavigate) {
+      onNavigate({
+        name: 'episode',
+        animeId: anime.id,
+        episodeId: nextEpisode.id,
+      });
+    }
+  }, [nextEpisode, anime, server, onNavigate, persistProgress]);
 
   const updateBuffered = (v: HTMLVideoElement) => {
     const dur = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
@@ -639,7 +762,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
     }
     const a = document.createElement('a');
     a.href = dl;
-    a.download = `${anime?.title || 'som-anime'}-ep-${episode?.episodeNumber || 1}`;
+    a.download = `${anime?.title || 'kp-movies'}-ep-${episode?.episodeNumber || 1}`;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     document.body.appendChild(a);
@@ -801,10 +924,12 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
           preload="auto"
           onPlay={() => {
             setPlaying(true);
+            setEndedPromptVisible(false);
             hasStartedPlaybackRef.current = true;
           }}
           onPlaying={() => {
             setPlaying(true);
+            setEndedPromptVisible(false);
             setIsBuffering(false);
             hasStartedPlaybackRef.current = true;
           }}
@@ -819,14 +944,21 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             }
           }}
           onSeeked={() => setIsBuffering(false)}
-          onPause={() => {
+          onPause={(e) => {
             setPlaying(false);
             setIsBuffering(false);
+            persistProgress(e.currentTarget, true);
             if (!locked) setControlsVisible(true);
           }}
           onEnded={() => {
             setPlaying(false);
             setIsBuffering(false);
+            if (anime && episode) {
+              removeWatchProgress(anime.id, episode.id);
+            }
+            if (nextEpisode && onNavigate) {
+              setEndedPromptVisible(true);
+            }
             if (!locked) setControlsVisible(true);
           }}
           onCanPlay={(e) => {
@@ -836,6 +968,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             setIsBuffering(false);
             syncDuration(v);
             updateBuffered(v);
+            applyPendingResume(v);
             if (v.paused && !userPausedRef.current && !hasStartedPlaybackRef.current && !autoPlayBlockedRef.current) {
               v.play().catch(() => {
                 autoPlayBlockedRef.current = true;
@@ -852,6 +985,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
           onLoadedMetadata={(e) => {
             syncDuration(e.currentTarget);
             updateBuffered(e.currentTarget);
+            applyPendingResume(e.currentTarget);
           }}
           onDurationChange={(e) => {
             syncDuration(e.currentTarget);
@@ -862,6 +996,7 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             setCurrentTime(e.currentTarget.currentTime);
             syncDuration(e.currentTarget);
             updateBuffered(e.currentTarget);
+            persistProgress(e.currentTarget);
           }}
           onError={(e) => {
             setIsBuffering(false);
@@ -935,14 +1070,19 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
       {(hasError || !cleanActiveUrl) && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-0 z-30 flex items-center justify-center bg-black/85 p-6"
+          className="absolute inset-0 z-30 flex items-center justify-center bg-black/85 p-4 sm:p-6 overflow-y-auto"
         >
-          <div className="max-w-lg w-full bg-[#1F2A38] border border-white/10 rounded-xl p-5 text-center space-y-3.5">
-            <AlertCircle className="w-8 h-8 text-[#EF4444] mx-auto" />
+          <div className="my-auto max-w-lg w-full bg-[#1F2A38] border border-white/10 rounded-xl p-4 sm:p-5 text-center space-y-3">
+            <AlertCircle className="w-7 h-7 sm:w-8 sm:h-8 text-[#EF4444] mx-auto" />
             <p className="text-sm text-white font-medium">
               Muuqaalka lama daawan karin. Hubi URL-ka ama dooro server kale.
             </p>
-            <div className="text-[11px] font-mono text-[#94A3B8] break-all leading-relaxed bg-[#141B24] rounded-lg px-3 py-2.5 border border-white/5 text-left space-y-1">
+            {errorDetails.includes('MEDIA_ERR_SRC_NOT_SUPPORTED') && (
+              <p className="text-xs text-[#FCD34D] bg-[#F59E0B]/10 border border-[#F59E0B]/25 rounded-lg px-3 py-2 leading-relaxed">
+                Taleefankaaga/browser-kan (gaar ahaan iPhone/Safari) ma taageero nooca uu u duuban yahay faylkan (tusaale H.265/HEVC). Dooro server kale ama adeegso H.264 MP4.
+              </p>
+            )}
+            <div className="text-[11px] font-mono text-[#94A3B8] break-all leading-relaxed bg-[#141B24] rounded-lg px-3 py-2 border border-white/5 text-left space-y-1">
               <div>Nooca: {server.type || 'direct'}</div>
               <div>Link: {cleanActiveUrl || 'Faaruq/Empty'}</div>
               <div>
@@ -957,6 +1097,9 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
                   if (!cleanActiveUrl) {
                     loadData();
                     return;
+                  }
+                  if (currentTime > 15) {
+                    resumeTargetRef.current = currentTime;
                   }
                   setHasError(false);
                   setErrorDetails('');
@@ -989,6 +1132,39 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
                   Ku fur daaqad cusub
                 </a>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Next Episode End Prompt */}
+      {endedPromptVisible && nextEpisode && onNavigate && !hasError && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 p-4"
+        >
+          <div className="max-w-sm w-full bg-[#1F2A38] border border-white/15 rounded-2xl p-5 text-center space-y-4 shadow-2xl">
+            <p className="text-xs font-semibold text-[#0091EA]">Xalqaddu way dhammaatay</p>
+            <h3 className="text-base font-bold text-white">
+              Xalqadda Xigta: {nextEpisode.episodeNumber}
+              {nextEpisode.suffix ? ` · ${nextEpisode.suffix}` : ''}
+            </h3>
+            <div className="flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setEndedPromptVisible(false)}
+                className="min-h-[42px] px-4 rounded-lg bg-[#232F3E] border border-white/10 text-white text-sm font-medium"
+              >
+                Iska xir
+              </button>
+              <button
+                type="button"
+                onClick={handleGoNextEpisode}
+                className="min-h-[42px] px-4 rounded-lg bg-[#0091EA] hover:bg-[#1E88E5] text-white text-sm font-bold inline-flex items-center gap-1.5"
+              >
+                <SkipForward className="w-4 h-4" />
+                Xalqadda Xigta
+              </button>
             </div>
           </div>
         </div>
@@ -1050,15 +1226,28 @@ export const VideoPlayerPage: React.FC<VideoPlayerPageProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-2 rounded-lg text-white hover:bg-white/10 shrink-0"
-            aria-label="Shaashad buuxda / Jiif"
-            title={isExpanded ? 'Ka bax shaashadda buuxda' : 'Shaashad buuxda'}
-          >
-            {isExpanded ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {nextEpisode && onNavigate && (
+              <button
+                type="button"
+                onClick={handleGoNextEpisode}
+                className="min-h-[40px] px-2.5 flex items-center gap-1 rounded-lg bg-[#0091EA]/90 hover:bg-[#0091EA] text-white text-xs font-semibold"
+                title={`Xalqadda ${nextEpisode.episodeNumber}`}
+              >
+                <SkipForward className="w-4 h-4" />
+                <span className="hidden sm:inline">Xigta</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center gap-1.5 px-2 rounded-lg text-white hover:bg-white/10 shrink-0"
+              aria-label="Shaashad buuxda / Jiif"
+              title={isExpanded ? 'Ka bax shaashadda buuxda' : 'Shaashad buuxda'}
+            >
+              {isExpanded ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
         {/* Center Playback Controls (clean, uncluttered) */}

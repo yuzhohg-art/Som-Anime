@@ -48,8 +48,8 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
         {/* User Profile Header */}
         <div className="p-5 bg-[#1F2A38] border-b border-white/10">
           <div className="flex items-center justify-between mb-4">
-            <span className="font-display text-lg font-bold tracking-tight text-white">
-              Som Anime
+            <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
+              KP MOVIES AND SERIES
             </span>
             <button
               type="button"
@@ -196,7 +196,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
         </nav>
 
         <div className="p-4 border-t border-white/10 text-xs text-[#94A3B8]">
-          Som Anime · Af-Maxaa-tiri
+          KP MOVIES AND SERIES · Af-Maxaa-tiri
         </div>
       </aside>
     </div>
